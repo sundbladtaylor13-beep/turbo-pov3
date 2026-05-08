@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mind-Reader: POV Mission</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --limited: #ec4899;
+            --omni: #8b5cf6;
+            --bg: #0f172a;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        #game-box {
+            background: #1e293b;
+            width: 90%;
+            max-width: 700px;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            border: 1px solid #334155;
+            position: relative;
+        }
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: #334155;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: var(--primary);
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }
+        .header { display: flex; justify-content: space-between; align-items: center; }
+        .streak-badge { background: #f59e0b; color: #000; padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 0.8rem; }
+        
+        #scenario-text {
+            font-size: 1.25rem;
+            line-height: 1.6;
+            min-height: 150px;
+            margin: 25px 0;
+            padding: 20px;
+            background: rgba(255,255,255,0.05);
+            border-left: 4px solid var(--primary);
+            border-radius: 4px;
+        }
+
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        
+        .choice-btn {
+            padding: 20px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            transition: all 0.2s;
+            color: white;
+        }
+
+        .btn-limited { background: var(--limited); box-shadow: 0 4px 0 #9d174d; }
+        .btn-omni { background: var(--omni); box-shadow: 0 4px 0 #5b21b6; }
+        .choice-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        .choice-btn:active { transform: translateY(2px); box-shadow: none; }
+
+        .shake { animation: shake 0.4s; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .glow { animation: glow 0.5s; }
+        @keyframes glow {
+            0% { box-shadow: 0 0 0px var(--primary); }
+            50% { box-shadow: 0 0 30px var(--primary); }
+            100% { box-shadow: 0 0 0px var(--primary); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-box">
+    <div class="header">
+        <div id="stats">Level: <span id="level-display">1</span></div>
+        <div class="streak-badge" id="streak">Streak: 0 🔥</div>
+    </div>
+    
+    <div class="progress-container">
+        <div id="progress-bar"></div>
+    </div>
+
+    <div id="scenario-text">Detecting thought-waves...</div>
+
+    <div class="options">
+        <button class="choice-btn btn-limited" onclick="handleChoice('Limited')">
+            🔒 3rd Person Limited<br><small>(One Brain)</small>
+        </button>
+        <button class="choice-btn btn-omni" onclick="handleChoice('Omniscient')">
+            🌐 3rd Person Omniscient<br><small>(All-Knowing)</small>
+        </button>
+    </div>
+</div>
+
+<script>
+    const scenarios = [
+        { t: "Jaxon stared at the math test, his palms sweating. He knew if he failed, his weekend was ruined. He looked at Mr. Henderson, who was busy grading papers.", p: "Limited" },
+        { t: "The coach paced the sidelines, anxious for a win. On the bench, Tyler felt a surge of jealousy as his teammate scored the winning goal.", p: "Omniscient" },
+        { t: "Lily walked through the rain, feeling the cold seep into her boots. She wondered if her friends were already at the party without her.", p: "Limited" },
+        { t: "The cat watched the bird, its tail twitching with hunger. Below, the bird felt a strange sense of unease, though it didn't know why.", p: "Omniscient" },
+        { t: "Commander Vex checked the fuel levels. He felt a deep sense of pride looking at the stars, unaware that his co-pilot was secretly planning a mutiny.", p: "Omniscient" },
+        { t: "Sarah adjusted her glasses. She felt incredibly nervous about the speech, her mind racing through every possible mistake she could make.", p: "Limited" },
+        { t: "The ghost hovered in the attic, feeling lonely. Downstairs, the new family felt a sudden chill, but they just thought the heater was broken.", p: "Omniscient" },
+        { t: "Detective Miller examined the footprints. He felt certain the suspect had turned left at the alleyway.", p: "Limited" }
+    ];
+
+    let current = 0;
+    let score = 0;
+    let streak = 0;
+
+    function updateGame() {
+        if (current >= scenarios.length) {
+            document.getElementById('game-box').innerHTML = `
+                <h1 style="color:#f59e0b">Mission Complete</h1>
+                <p>Psychic Accuracy: ${(score/scenarios.length)*100}%</p>
+                <p>Highest Streak: ${streak}</p>
+                <button class="choice-btn btn-omni" style="width:100%" onclick="location.reload()">Re-Sync Brain</button>
+            `;
+            return;
+        }
+        
+        const box = document.getElementById('scenario-text');
+        box.innerText = scenarios[current].t;
+        document.getElementById('level-display').innerText = current + 1;
+        document.getElementById('progress-bar').style.width = (current / scenarios.length) * 100 + "%";
+    }
+
+    function handleChoice(type) {
+        const box = document.getElementById('game-box');
+        if (type === scenarios[current].p) {
+            score++;
+            streak++;
+            box.classList.add('glow');
+            setTimeout(() => box.classList.remove('glow'), 500);
+        } else {
+            streak = 0;
+            box.classList.add('shake');
+            setTimeout(() => box.classList.remove('shake'), 400);
+        }
+        
+        document.getElementById('streak').innerText = `Streak: ${streak} 🔥`;
+        current++;
+        setTimeout(updateGame, 600);
+    }
+
+    updateGame();
+</script>
+</body>
+</html>
